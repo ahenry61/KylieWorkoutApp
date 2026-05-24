@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f7f2ed">
+<title>bloom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f7f2ed;
+    --cream-deep: #ede5dc;
+    --blush: #e8c7c0;
+    --blush-soft: #f4dcd5;
+    --blush-deep: #d4a59c;
+    --sage: #a8b8a3;
+    --sage-soft: #c5d1bf;
+    --sage-deep: #7a8a75;
+    --ink: #3d3733;
+    --ink-soft: #6b625c;
+    --ink-faint: #a89e96;
+    --white: #fdfbf9;
+    --shadow: 0 1px 2px rgba(61, 55, 51, 0.04), 0 4px 16px rgba(61, 55, 51, 0.05);
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  body {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding-bottom: 96px;
+    position: relative;
+  }
+
+  h1, h2, h3, .serif {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* Header */
+  .header {
+    padding: 32px 24px 20px;
+    text-align: center;
+  }
+  .header .greeting {
+    font-size: 13px;
+    color: var(--ink-faint);
+    text-transform: lowercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .header h1 {
+    font-size: 32px;
+    font-style: italic;
+    color: var(--ink);
+  }
+
+  /* Page sections */
+  .page { display: none; padding: 0 20px; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Bottom nav */
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: rgba(247, 242, 237, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    border-top: 1px solid rgba(168, 158, 150, 0.15);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-faint);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: lowercase;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--blush-deep); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* Cards */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-quiet {
+    background: transparent;
+    box-shadow: none;
+    padding: 16px 4px;
+  }
+
+  /* Section labels */
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+    margin: 24px 4px 12px;
+    font-weight: 500;
+  }
+  .section-label:first-child { margin-top: 8px; }
+
+  /* Template cards (Today page) */
+  .template-grid {
+    display: grid;
+    gap: 12px;
+  }
+  .template-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .template-card:active { transform: scale(0.98); }
+  .template-card.featured {
+    background: linear-gradient(135deg, var(--blush-soft) 0%, var(--blush) 100%);
+  }
+  .template-card.sage {
+    background: linear-gradient(135deg, var(--sage-soft) 0%, var(--sage) 100%);
+  }
+  .template-card .category-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .template-card.featured .category-tag,
+  .template-card.sage .category-tag {
+    color: var(--ink);
+    opacity: 0.7;
+  }
+  .template-card h3 {
+    font-size: 22px;
+    font-style: italic;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .template-card .meta {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .template-card.featured .meta,
+  .template-card.sage .meta {
+    color: var(--ink);
+    opacity: 0.75;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 24px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.2s;
+    width: 100%;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-soft {
+    background: var(--blush);
+    color: var(--ink);
+  }
+  .btn-sage {
+    background: var(--sage);
+    color: var(--white);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    border: 1px solid var(--cream-deep);
+  }
+  .btn-sm { padding: 10px 18px; font-size: 13px; width: auto; }
+
+  /* Workout view */
+  .workout-header {
+    padding: 24px 4px 20px;
+    text-align: center;
+  }
+  .workout-header h2 {
+    font-size: 28px;
+    font-style: italic;
+    margin-bottom: 6px;
+  }
+  .workout-header .subtitle {
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .exercise-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .exercise-card.done { opacity: 0.55; }
+  .exercise-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .exercise-name {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-style: italic;
+    flex: 1;
+  }
+  .exercise-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .icon-btn {
+    background: var(--cream);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  .exercise-meta {
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+  }
+  .last-time {
+    font-size: 11px;
+    color: var(--blush-deep);
+    font-style: italic;
+    margin-bottom: 10px;
+  }
+
+  .sets-table {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr 36px;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .sets-header {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    text-align: center;
+  }
+  .sets-header:nth-child(1) { text-align: left; }
+  .set-row input {
+    background: var(--cream);
+    border: none;
+    padding: 10px 8px;
+    border-radius: 10px;
+    text-align: center;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    width: 100%;
+  }
+  .set-row input:focus {
+    outline: 2px solid var(--blush);
+    background: var(--white);
+  }
+  .set-num {
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .set-check {
+    background: var(--cream);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-faint);
+    transition: all 0.2s;
+  }
+  .set-check.checked {
+    background: var(--sage);
+    color: var(--white);
+  }
+  .set-check svg { width: 14px; height: 14px; }
+
+  .set-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .add-set {
+    background: none;
+    border: 1px dashed var(--cream-deep);
+    color: var(--ink-faint);
+    padding: 8px;
+    border-radius: 10px;
+    width: 100%;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .remove-set {
+    background: none;
+    border: 1px dashed var(--blush-soft);
+    color: var(--blush-deep);
+    padding: 8px;
+    border-radius: 10px;
+    width: 100%;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .remove-set:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .safety-note {
+    background: var(--blush-soft);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--ink);
+    margin-bottom: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .safety-note svg { flex-shrink: 0; width: 14px; height: 14px; margin-top: 2px; color: var(--blush-deep); }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(61, 55, 51, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--cream);
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--ink-faint);
+    border-radius: 2px;
+    margin: -8px auto 16px;
+    opacity: 0.3;
+  }
+  .modal h2 {
+    font-size: 22px;
+    font-style: italic;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .swap-option {
+    background: var(--white);
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .swap-option:active { background: var(--cream-deep); }
+  .swap-option .name { font-family: 'Fraunces', serif; font-style: italic; font-size: 16px; }
+  .swap-option .desc { font-size: 11px; color: var(--ink-faint); margin-top: 2px; }
+
+  /* Progress page */
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .stat-card .value {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-style: italic;
+    color: var(--ink);
+  }
+  .stat-card .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+
+  .range-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--white);
+    padding: 4px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .range-tab {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ink-soft);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .range-tab.active {
+    background: var(--blush);
+    color: var(--ink);
+  }
+
+  .chart-card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .chart-card h3 {
+    font-size: 16px;
+    font-style: italic;
+    margin-bottom: 4px;
+  }
+  .chart-card .subtitle {
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-bottom: 16px;
+  }
+  canvas { width: 100% !important; max-height: 220px; }
+
+  /* Calendar */
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    background: var(--cream);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+  .cal-day.active {
+    background: var(--sage);
+    color: var(--white);
+  }
+  .cal-day.today {
+    box-shadow: 0 0 0 2px var(--blush);
+  }
+  .cal-labels {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .cal-labels span {
+    text-align: center;
+    font-size: 10px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+
+  .exercise-select {
+    background: var(--cream);
+    border: none;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--ink-faint);
+    font-style: italic;
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+  }
+
+  /* Library */
+  .lib-item {
+    background: var(--white);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+  }
+  .lib-item .name {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  .lib-item .tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .lib-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    background: var(--cream);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .lib-tag.warn {
+    background: var(--blush-soft);
+    color: var(--blush-deep);
+  }
+  .search-bar {
+    background: var(--white);
+    border: none;
+    padding: 14px 18px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--ink);
+    width: 100%;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0;
+    background: var(--white);
+    border: none;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--ink-soft);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pill.active { background: var(--ink); color: var(--white); }
+
+  /* Sticky finish bar */
+  .finish-bar {
+    position: sticky;
+    bottom: 76px;
+    background: var(--cream);
+    padding: 16px 0 8px;
+    margin-top: 20px;
+    z-index: 50;
+    box-shadow: 0 -20px 20px -10px var(--cream);
+  }
+
+  /* Cardio quick log */
+  .cardio-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .cardio-opt {
+    background: var(--white);
+    border: none;
+    padding: 16px 12px;
+    border-radius: var(--radius-sm);
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: all 0.2s;
+  }
+  .cardio-opt.selected {
+    background: var(--sage-soft);
+  }
+  .cardio-opt .name {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 15px;
+  }
+  .cardio-opt .meta {
+    font-size: 10px;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+  .input-group {
+    margin-bottom: 12px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+  .input-group input {
+    background: var(--white);
+    border: none;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    width: 100%;
+    box-shadow: var(--shadow);
+  }
+
+  /* History list */
+  .history-item {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .history-item .date {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-faint);
+    margin-bottom: 4px;
+  }
+  .history-item .title {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  .history-item .stats {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .quote {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    text-align: center;
+    padding: 16px 24px 8px;
+    line-height: 1.5;
+  }
+
+  /* Demo modal */
+  .demo-steps {
+    list-style: none;
+    counter-reset: step;
+    margin-bottom: 16px;
+  }
+  .demo-steps li {
+    counter-increment: step;
+    padding: 12px 14px 12px 44px;
+    background: var(--white);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    position: relative;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .demo-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 22px;
+    height: 22px;
+    background: var(--blush);
+    color: var(--ink);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .form-cues {
+    background: var(--sage-soft);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .form-cues .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--sage-deep);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .form-cues .cue {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .lib-item.clickable {
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .lib-item.clickable:active {
+    transform: scale(0.98);
+  }
+  .demo-hint {
+    font-size: 11px;
+    color: var(--blush-deep);
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="greeting" id="greeting">good morning</div>
+  <h1 id="userName">bloom</h1>
+</div>
+
+<!-- TODAY PAGE -->
+<div class="page active" id="page-today">
+  <div class="quote" id="quote">strong is the new beautiful.</div>
+
+  <div id="lastSessionBanner"></div>
+
+  <div class="section-label">start a session</div>
+  <div class="template-grid" id="templateGrid"></div>
+
+  <div class="section-label">quick cardio only</div>
+  <div class="template-card sage" onclick="startCardioOnly()">
+    <div class="category-tag">steady state</div>
+    <h3>cardio session</h3>
+    <div class="meta">15–30 min · solo cardio day</div>
+  </div>
+</div>
+
+<!-- TEMPLATES PAGE -->
+<div class="page" id="page-templates">
+  <div class="filter-pills" id="categoryPills"></div>
+  <div id="templateList"></div>
+</div>
+
+<!-- WORKOUT (ACTIVE SESSION) PAGE -->
+<div class="page" id="page-workout">
+  <div class="workout-header">
+    <h2 id="workoutTitle">leg day</h2>
+    <div class="subtitle" id="workoutSubtitle">glutes & lower</div>
+  </div>
+  <div id="safetyNotes"></div>
+  <div id="exerciseList"></div>
+
+  <button class="btn-ghost btn btn-sm" style="margin: 4px 0 12px;" onclick="addCustomExercise()">+ add exercise</button>
+
+  <div class="section-label">cardio (optional)</div>
+  <div id="workoutCardio"></div>
+
+  <div class="finish-bar">
+    <button class="btn" onclick="finishWorkout()">finish session</button>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="cancelWorkout()">cancel</button>
+  </div>
+</div>
+
+<!-- PROGRESS PAGE -->
+<div class="page" id="page-progress">
+  <div class="range-tabs">
+    <button class="range-tab active" data-range="7">7 days</button>
+    <button class="range-tab" data-range="30">30 days</button>
+    <button class="range-tab" data-range="90">90 days</button>
+    <button class="range-tab" data-range="all">all time</button>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="value" id="statSessions">0</div>
+      <div class="label">sessions</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="statStreak">0</div>
+      <div class="label">this week</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>volume by area</h3>
+    <div class="subtitle">where she put in the work</div>
+    <canvas id="volumeChart"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>strength progression</h3>
+    <div class="subtitle">heaviest set, over time</div>
+    <select class="exercise-select" id="progressionExercise"></select>
+    <canvas id="strengthChart"></canvas>
+  </div>
+
+  <div class="chart-card">
+    <h3>consistency</h3>
+    <div class="subtitle">last 4 weeks</div>
+    <div class="cal-labels">
+      <span>m</span><span>t</span><span>w</span><span>t</span><span>f</span><span>s</span><span>s</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="section-label">past sessions</div>
+  <div id="historyList"></div>
+</div>
+
+<!-- LIBRARY PAGE -->
+<div class="page" id="page-library">
+  <input type="text" class="search-bar" placeholder="search exercises…" id="librarySearch">
+  <div class="filter-pills" id="libraryPills"></div>
+  <div id="libraryList"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="nav">
+  <button class="nav-btn active" data-page="today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="3"/></svg>
+    today
+  </button>
+  <button class="nav-btn" data-page="templates">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    templates
+  </button>
+  <button class="nav-btn" data-page="progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    progress
+  </button>
+  <button class="nav-btn" data-page="library">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16v16H4z"/><path d="M4 8h16M9 4v16"/></svg>
+    library
+  </button>
+</div>
+
+<!-- Swap Modal -->
+<div class="modal-overlay" id="swapModal" onclick="if(event.target===this)closeModal('swapModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>swap exercise</h2>
+    <div id="swapOptions"></div>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="closeModal('swapModal')">cancel</button>
+  </div>
+</div>
+
+<!-- Add Exercise Modal -->
+<div class="modal-overlay" id="addExModal" onclick="if(event.target===this)closeModal('addExModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>add exercise</h2>
+    <input type="text" class="search-bar" placeholder="search exercises…" id="addExSearch" style="margin-bottom:12px;">
+    <div id="addExList"></div>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="closeModal('addExModal')">cancel</button>
+  </div>
+</div>
+
+<!-- Cardio Picker Modal -->
+<div class="modal-overlay" id="cardioModal" onclick="if(event.target===this)closeModal('cardioModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="cardioModalTitle">add cardio</h2>
+    <div class="cardio-options" id="cardioOptions"></div>
+    <div class="input-group">
+      <label>minutes</label>
+      <input type="number" id="cardioMinutes" placeholder="15">
+    </div>
+    <div class="input-group">
+      <label>notes (optional)</label>
+      <input type="text" id="cardioNotes" placeholder="e.g. incline 8, 3.2 mph">
+    </div>
+    <button class="btn btn-sage" onclick="saveCardio()">save</button>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="closeModal('cardioModal')">cancel</button>
+  </div>
+</div>
+
+<!-- History Detail Modal -->
+<div class="modal-overlay" id="historyModal" onclick="if(event.target===this)closeModal('historyModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="histTitle">session</h2>
+    <div id="histBody"></div>
+    <button class="btn btn-ghost" style="margin-top:12px;" onclick="closeModal('historyModal')">close</button>
+  </div>
+</div>
+
+<!-- Exercise Demo Modal -->
+<div class="modal-overlay" id="demoModal" onclick="if(event.target===this)closeModal('demoModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="demoTitle">exercise</h2>
+    <div id="demoMeta" style="text-align:center; margin: 8px 0 16px;"></div>
+    <div class="section-label" style="margin-top:0;">how to</div>
+    <ol id="demoSteps" class="demo-steps"></ol>
+    <div id="demoFormCues"></div>
+    <button class="btn btn-ghost" style="margin-top:12px;" onclick="closeModal('demoModal')">close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Map exercise id → step-by-step instructions + form cue
+const DEMOS = {
+  'hip-thrust': { steps: ['Sit with your upper back against a bench, knees bent, feet flat on the floor about shoulder-width.', 'Roll a barbell (with a pad) over your hips, or hold a dumbbell on your hip crease.', 'Drive through your heels and lift your hips until your body forms a straight line from shoulders to knees.', 'Squeeze your glutes hard at the top for a beat.', 'Lower with control. Repeat.'], cue: 'Chin tucked, ribs down — the work is in the glutes, not the lower back.' },
+  'db-hip-thrust': { steps: ['Sit with your upper back on a bench, knees bent, feet flat.', 'Place a dumbbell across your hips and hold it in place.', 'Press through your heels to lift your hips into a straight line.', 'Pause and squeeze at the top.', 'Lower with control.'], cue: 'Great for higher rep ranges (12–15) since the load is lighter.' },
+  'glute-bridge': { steps: ['Lie on your back with one knee bent and foot planted; extend the other leg straight.', 'Press through the heel of your planted foot to lift your hips.', 'Squeeze the working glute at the top — keep hips level.', 'Lower slowly. Complete all reps, then switch sides.'], cue: 'Don\'t let the non-working hip drop. Even level the whole time.' },
+  'cable-kickback': { steps: ['Attach an ankle strap to a low cable and to your ankle.', 'Stand facing the machine, holding the frame for support.', 'Keeping your back flat, kick your leg straight back, leading with the heel.', 'Squeeze your glute at the top.', 'Return slowly to start. Switch sides.'], cue: 'No lower-back arch — the motion comes from the hip.' },
+  'sumo-deadlift': { steps: ['Stand with feet wider than shoulders, toes turned out about 30°.', 'Grip a barbell or dumbbell between your legs with arms inside your knees.', 'Brace your core, keep chest up, and stand by pushing the floor away.', 'Squeeze glutes at the top.', 'Hinge back down with control.'], cue: 'Light weight, perfect form — protect that back.' },
+  'rdl': { steps: ['Hold a barbell with both hands, standing tall.', 'With a slight knee bend, hinge at the hips — push your butt back, not down.', 'Lower the bar along your thighs and shins until you feel a stretch in the hamstrings.', 'Drive through your heels and squeeze your glutes to stand back up.'], cue: 'Bar stays close to the body the whole way.' },
+  'db-rdl': { steps: ['Hold a dumbbell in each hand at your sides.', 'Stand tall with feet hip-width apart.', 'Hinge at your hips, pushing your butt back as the dumbbells slide down your legs.', 'Stop when you feel a hamstring stretch (usually mid-shin).', 'Drive through heels to stand up. Squeeze glutes at top.'], cue: 'Easier on the back than barbell — great choice while rebuilding.' },
+  'b-stance-rdl': { steps: ['Stand with feet staggered: one foot flat, the other on its toes a half-step behind for balance.', 'Most weight stays on the front leg.', 'Hold a dumbbell on the working-leg side.', 'Hinge at hips, lowering the dumbbell along the front leg.', 'Drive through the front heel to stand up. Switch sides.'], cue: 'Back leg is the kickstand — 70% of the work is the front leg.' },
+  'hip-abductor': { steps: ['Sit in the machine with your back flat and pads against the outside of your knees.', 'Lean forward slightly to target the glute med more.', 'Press your knees apart, squeezing the outer glutes.', 'Pause at the wide position.', 'Return with control — don\'t let the weight slam back.'], cue: 'Lean forward = more glute med. Sit back = more glute max.' },
+  'sumo-squat': { steps: ['Stand wide, toes turned out about 30°. Hold a dumbbell vertical against your chest.', 'Sit straight down — knees track over toes.', 'Lower until thighs are parallel to the floor or as deep as feels good.', 'Drive through your heels and squeeze glutes to stand up.'], cue: 'Chest stays up, knees push out — not in.' },
+
+  'goblet-squat': { steps: ['Hold a single dumbbell vertical against your chest with both hands.', 'Stand with feet shoulder-width apart.', 'Sit down and back, keeping your chest tall.', 'Lower until your thighs are parallel to the ground.', 'Drive through your heels to stand up.'], cue: 'Easier on the back than barbell — keep elbows pointing down.' },
+  'bb-squat': { steps: ['Set the bar on a rack at upper-chest height.', 'Step under, place bar on upper back (not on your neck), grip wider than shoulders.', 'Step back, feet shoulder-width, toes slightly out.', 'Brace your core, sit down and back, knees tracking over toes.', 'Drive up through the middle of your feet.'], cue: 'Brace like you\'re about to be punched in the stomach.' },
+  'leg-press': { steps: ['Sit in the leg press with your back flat against the pad.', 'Place feet on the platform shoulder-width — high and wide for glute focus.', 'Unrack the safeties and lower the platform until your knees are about 90°.', 'Press through your heels back to the start.'], cue: 'Don\'t lock knees at the top. Heels stay planted.' },
+  'walking-lunge': { steps: ['Hold a dumbbell in each hand at your sides.', 'Take a long step forward — long for glute focus, short for quad focus.', 'Lower until your front knee is at 90° and your back knee hovers above the floor.', 'Drive through the front heel to bring the back foot forward into the next lunge.'], cue: 'Long stride = glute focus. Short stride = quad focus.' },
+  'reverse-lunge': { steps: ['Stand tall holding dumbbells at your sides.', 'Step one foot back into a lunge — front knee at 90°, back knee hovers.', 'Drive through the front heel to return to standing.', 'Alternate or do all reps one side first.'], cue: 'Easier on the knees than forward lunges.' },
+  'bulgarian': { steps: ['Place one foot behind you on a bench — toe down on the bench.', 'Hop the front foot forward so it\'s under your hip in a long stance.', 'Lower straight down — front knee tracks over toes, back knee toward the floor.', 'Drive through the front heel to stand.'], cue: 'Lean slightly forward to bias the glute. Stay upright to bias the quad.' },
+  'step-up': { steps: ['Stand in front of a knee-height box or bench, dumbbells at your sides.', 'Place one foot firmly on the box.', 'Drive through that heel to step all the way up — don\'t push off the bottom foot.', 'Lower with control. Complete reps on one side or alternate.'], cue: 'The bottom leg should feel useless — all power from the top leg.' },
+  'leg-curl': { steps: ['Lie face-down on the leg curl machine, ankles under the pad.', 'Grip the handles.', 'Curl your heels toward your butt, squeezing the hamstrings.', 'Lower with control — don\'t let the weight crash.'], cue: 'Point toes slightly to bias the hamstrings.' },
+  'leg-ext': { steps: ['Sit on the leg extension machine, ankles behind the pad.', 'Extend your legs fully, squeezing the quads at the top for a beat.', 'Lower with control.'], cue: 'Light weight, perfect form. Skip if it bothers your knees.' },
+  'curtsy-lunge': { steps: ['Stand tall with feet hip-width apart, dumbbells at your sides.', 'Step one foot diagonally behind the other — like a curtsy.', 'Lower until the front thigh is parallel to the floor.', 'Drive through the front heel back to start. Switch sides.'], cue: 'Targets the glute med — you\'ll feel the side of your hip.' },
+
+  'dead-bug': { steps: ['Lie on your back, arms straight up over your shoulders, knees bent over your hips (tabletop position).', 'Press your lower back firmly into the floor — this is non-negotiable.', 'Slowly extend your right arm overhead and your left leg out, keeping back glued to floor.', 'Return to start. Switch sides.'], cue: 'If your back lifts off the floor at all, shorten the range.' },
+  'bird-dog': { steps: ['Start on hands and knees — wrists under shoulders, knees under hips.', 'Brace your core to find a neutral spine.', 'Slowly extend your right arm forward and left leg back.', 'Pause for a beat — body should look like a tabletop.', 'Return and switch.'], cue: 'No twisting at the hips. Imagine balancing a glass of water on your low back.' },
+  'pallof-press': { steps: ['Stand sideways to a cable machine, hold the handle at your chest with both hands.', 'Step away from the machine so there\'s tension.', 'Press the handle straight out from your chest.', 'Resist the cable\'s pull trying to rotate you.', 'Bring back to chest. Complete reps, switch sides.'], cue: 'The whole point is anti-rotation. Stay perfectly square.' },
+  'side-plank': { steps: ['Lie on your side, forearm on the ground, elbow under shoulder.', 'Stack your feet (or stagger them for easier).', 'Lift your hips so your body is a straight line from head to feet.', 'Hold. Switch sides.'], cue: 'Hips up. If they sag, drop to your knees and build up.' },
+  'plank': { steps: ['Get into a forearm position — elbows under shoulders.', 'Extend your legs straight back, balls of feet on floor.', 'Body should be a straight line from heels to head.', 'Squeeze glutes, brace core, hold.'], cue: 'Ribs down, glutes squeezed. Don\'t let hips sag or pike up.' },
+  'v-up': { steps: ['Lie on your back, arms overhead, legs extended.', 'In one motion, lift your legs and torso to form a V — reach toward your toes.', 'Lower with control back to the start.'], cue: 'If your back flares, sub leg lifts instead — same goal, gentler on the spine.' },
+  'leg-lift': { steps: ['Lie on your back, legs straight, hands under your hips (palms down) for support.', 'Slowly lift your legs to 90°.', 'Lower with control — stop just before your back arches off the floor.', 'Don\'t let your feet touch the floor between reps.'], cue: 'Slower on the way down. Keep low back pressed into the floor.' },
+  'hanging-knee': { steps: ['Hang from a pull-up bar with a relaxed shoulder set.', 'Brace your core.', 'Pull your knees up toward your chest — initiate from the lower abs, not the hip flexors.', 'Lower with control. No swinging.'], cue: 'No momentum. If you\'re swinging, you\'ve lost the abs.' },
+  'windmill': { steps: ['Hold a kettlebell or dumbbell overhead in your right hand.', 'Set feet wider than shoulders, toes angled away from the weight.', 'Hinge at the hips and slide your left hand down your left leg, eyes on the weight overhead.', 'Reach your left hand toward your foot, then stand back up.', 'Complete reps, switch sides.'], cue: 'Light weight. Eyes locked on the top hand the entire time.' },
+  'toe-touch': { steps: ['Stand tall, feet shoulder-width.', 'Lift your right leg out and slightly to the side, kicking up.', 'Reach across with your left hand to tap your right toe.', 'Return and switch sides.', 'Move with control, not momentum.'], cue: 'Engage the obliques to lift the leg — don\'t just swing.' },
+  'woodchopper': { steps: ['Set a cable to a high position. Stand sideways, feet wide.', 'Grab the handle with both hands.', 'Pull the handle diagonally down across your body to the opposite hip — like chopping wood.', 'Slowly return to start. The motion is at the torso, not the arms.', 'Complete reps, switch sides.'], cue: 'Hips stay still. The twist is in the upper torso.' },
+  'side-bend': { steps: ['Hold a dumbbell in your right hand at your side. Left hand on your hip.', 'Keep your feet planted and stand tall.', 'Bend slowly to the right — let the dumbbell slide down your leg.', 'Squeeze your left obliques to pull yourself back up.', 'Complete reps, switch sides.'], cue: 'Slow and controlled — no swinging.' },
+  'bear-hold': { steps: ['Start on hands and knees — wrists under shoulders, knees under hips.', 'Tuck your toes under and lift your knees just an inch off the floor.', 'Hold — body should be braced tight from shoulders to hips.', 'Breathe steadily through the hold.'], cue: 'Imagine an arrow pointing down from your belly button to the floor.' },
+  'reverse-crunch': { steps: ['Lie on your back, knees bent over your hips, arms by your sides.', 'Use your lower abs to pull your knees toward your chest, lifting your hips off the floor slightly.', 'Lower with control — don\'t let momentum take over.'], cue: 'The motion is small. Quality over big movement.' },
+  'hollow-hold': { steps: ['Lie on your back. Press your lower back firmly into the floor.', 'Lift your shoulders and legs off the floor, arms reaching overhead.', 'Hold — body should look like a banana.', 'If too hard, bend the knees or tuck arms close.'], cue: 'Lower back stays glued down. If it lifts, raise your legs higher.' },
+  'cable-crunch': { steps: ['Attach a rope to a high cable. Kneel facing the machine.', 'Hold the rope at the sides of your head.', 'Crunch down — bring your elbows toward your knees by curling your spine.', 'The motion is from the abs, not pulling with the arms.', 'Return slowly.'], cue: 'Hips stay still. Curl from the rib cage down.' },
+
+  'lat-pulldown': { steps: ['Sit at a lat pulldown, knees secured under the pad.', 'Grip the bar slightly wider than shoulders.', 'Lean back just slightly. Pull the bar down to your upper chest.', 'Squeeze your shoulder blades together at the bottom.', 'Slowly return up — don\'t let the weight pull you off your seat.'], cue: 'Pull to your chest, not behind your neck.' },
+  'seated-row': { steps: ['Sit at a cable row, feet on the platform, knees slightly bent.', 'Grab the handle, sit tall — chest up.', 'Pull the handle to your lower ribs, elbows brushing your sides.', 'Squeeze your shoulder blades together.', 'Return with control, arms fully extended.'], cue: 'Don\'t round forward to grab more weight. Chest stays proud.' },
+  'db-row': { steps: ['Place one hand and knee on a bench. The other foot is on the floor.', 'Hold a dumbbell in the free hand, arm hanging straight down.', 'Pull the dumbbell up to your hip, elbow tracking close to your body.', 'Squeeze the shoulder blade. Lower with control.', 'Complete reps, switch sides.'], cue: 'No twisting — keep your torso square.' },
+  'face-pull': { steps: ['Set a rope on a cable at upper-chest height.', 'Grip the rope with palms facing each other.', 'Pull the rope toward your face, splitting the rope as you do — elbows high.', 'Squeeze your shoulder blades and rear delts.', 'Return slowly.'], cue: 'Best posture exercise there is.' },
+  'assisted-pullup': { steps: ['Step on the platform of an assisted pull-up machine.', 'Grip the bar wider than shoulders.', 'Hang fully — shoulders pulled down.', 'Pull yourself up until your chin clears the bar.', 'Lower with control.'], cue: 'Use less assistance over time. The goal is fewer kg of help.' },
+  'inverted-row': { steps: ['Set a barbell in a rack at hip height.', 'Lie under the bar, grip wider than shoulders.', 'Body in a straight line, heels on the floor.', 'Pull your chest to the bar.', 'Lower with control.'], cue: 'Lower the bar to make it harder. Bend knees to make it easier.' },
+
+  'db-press': { steps: ['Lie on a flat bench, dumbbells held at chest with palms forward.', 'Press the weights up until your arms are straight — but don\'t lock out hard.', 'Lower slowly until your elbows are at bench level.', 'Press up again.'], cue: 'Feet planted, glutes engaged. Steady on the descent.' },
+  'incline-db-press': { steps: ['Set a bench to about 30° incline.', 'Lie back with dumbbells at shoulder height.', 'Press the weights up and slightly together.', 'Lower with control until your elbows are at chest level.'], cue: 'Targets upper chest. Don\'t go too steep — 30° is plenty.' },
+  'pushup': { steps: ['Hands slightly wider than shoulders, body in a straight line.', 'Lower your chest toward the floor — elbows tracking back at 45°.', 'Press through your palms back to start.', 'On knees works great too — both count.'], cue: 'Body line stays straight — no sagging hips, no pike.' },
+  'chest-fly': { steps: ['Stand between two cables set to chest height. Grab a handle in each hand.', 'Step forward, arms slightly bent and wide.', 'Bring your hands together in front of your chest in an arcing motion.', 'Squeeze your chest. Return with control.'], cue: 'Slight elbow bend the whole time — don\'t lock arms.' },
+
+  'lateral-raise': { steps: ['Stand with a dumbbell in each hand, arms at your sides.', 'With a slight bend in the elbows, raise both arms out to the sides.', 'Stop when your arms are at shoulder height.', 'Lower slowly.'], cue: 'Light weight. Lead with your elbows, not your hands.' },
+  'front-raise': { steps: ['Stand with a dumbbell in each hand at your thighs, palms facing in.', 'Raise one arm straight in front of you to shoulder height.', 'Lower with control.', 'Alternate or do both at once.'], cue: 'No swinging. Slow and steady.' },
+  'rear-delt-fly': { steps: ['Hinge forward at the hips with a flat back, dumbbells hanging down.', 'With a slight bend in the elbows, raise both arms out to the sides.', 'Squeeze your shoulder blades.', 'Lower with control.'], cue: 'Posture builder — go light and slow.' },
+  'db-shoulder-press': { steps: ['Sit on a bench with back support, dumbbells at shoulder height, palms forward.', 'Press the weights overhead until arms are straight.', 'Lower slowly to shoulder height.'], cue: 'Hold off until cleared post-pregnancy. Try landmine press first.' },
+  'landmine-press': { steps: ['Set up a barbell in a landmine attachment (or in a corner).', 'Hold the end of the bar in one hand at shoulder height.', 'Press the bar up and slightly forward.', 'Lower with control. Switch sides after all reps.'], cue: 'The pressing angle is friendlier on the spine than straight overhead.' },
+
+  'db-curl': { steps: ['Stand with a dumbbell in each hand, palms facing in.', 'Curl the weights up, rotating your palms to face you at the top.', 'Squeeze your biceps at the top.', 'Lower with control.'], cue: 'No swinging. Elbows pinned to your sides.' },
+  'hammer-curl': { steps: ['Stand with a dumbbell in each hand, palms facing in (neutral grip).', 'Curl the weights up while keeping palms facing in.', 'Squeeze at the top. Lower slowly.'], cue: 'Hits the brachialis for shape under the bicep.' },
+  'tricep-pushdown': { steps: ['Stand at a cable with a rope or bar attachment at the top.', 'Grip with elbows pinned to your sides.', 'Push the attachment down until your arms are fully extended.', 'Squeeze your triceps at the bottom.', 'Return with control.'], cue: 'Elbows do NOT move — they\'re glued to your ribs.' },
+  'overhead-tricep': { steps: ['Hold a dumbbell with both hands behind your head, elbows up.', 'Extend your arms to press the weight overhead.', 'Lower slowly back behind your head.'], cue: 'Hold off if back flares. Use a cable version initially.' },
+  'cable-curl': { steps: ['Stand facing a cable with a straight bar set to the low position.', 'Grip the bar palms up, elbows at your sides.', 'Curl the bar up toward your shoulders.', 'Squeeze and lower with control.'], cue: 'Constant tension — the cable doesn\'t let you rest at the bottom.' },
+
+  'incline-walk': { steps: ['Set the treadmill to incline 8–12%.', 'Start at a moderate walking pace — 3.0 to 3.5 mph.', 'Stand tall, arms swinging naturally, don\'t grip the handles.', 'Steady breathing the whole time.', 'Walk for 15–30 minutes depending on the session.'], cue: 'No holding the handles — that takes 30%+ of the effort away.' },
+  'bike': { steps: ['Adjust the seat so your knee has a slight bend at the bottom of the pedal stroke.', 'Set resistance to moderate — you should feel some work but be able to hold a conversation.', 'Ride steady for the prescribed time.'], cue: 'Low impact — great for active recovery or back-friendly cardio.' },
+  'elliptical': { steps: ['Step onto the pedals and grip the handles lightly.', 'Set resistance to moderate.', 'Move both arms and legs together — push and pull through the handles.', 'Keep an upright posture, steady breathing.'], cue: 'Push and pull the handles to engage upper body too.' },
+  'stairmaster': { steps: ['Step on at a low level. Stand tall — don\'t lean on the handles.', 'Find a rhythm where you can keep going for the whole session.', 'Focus on driving through the heel of each step to engage glutes.'], cue: 'No leaning! Hands on the rails only for balance.' },
+};
+const EXERCISES = [
+  // GLUTES
+  { id: 'hip-thrust', name: 'Barbell Hip Thrust', group: 'glutes', defaultSets: 4, defaultReps: 10, notes: 'Squeeze glutes at top, chin tucked.' },
+  { id: 'db-hip-thrust', name: 'Dumbbell Hip Thrust', group: 'glutes', defaultSets: 3, defaultReps: 12, notes: 'Great for higher reps.' },
+  { id: 'glute-bridge', name: 'Single-Leg Glute Bridge', group: 'glutes', defaultSets: 3, defaultReps: 12, notes: 'Per side. Focus on form over weight.' },
+  { id: 'cable-kickback', name: 'Cable Glute Kickback', group: 'glutes', defaultSets: 3, defaultReps: 12, notes: 'Per side. Slow & controlled.' },
+  { id: 'sumo-deadlift', name: 'Sumo Deadlift', group: 'glutes', defaultSets: 3, defaultReps: 8, notes: 'Wide stance. Pushes through glutes. Back-safe form.', backCaution: true },
+  { id: 'rdl', name: 'Romanian Deadlift', group: 'hamstrings', defaultSets: 3, defaultReps: 10, notes: 'Hinge at hips. Light weight, perfect form. Watch back.', backCaution: true },
+  { id: 'db-rdl', name: 'DB Romanian Deadlift', group: 'hamstrings', defaultSets: 3, defaultReps: 10, notes: 'Easier on back than barbell.' },
+  { id: 'b-stance-rdl', name: 'B-Stance RDL', group: 'hamstrings', defaultSets: 3, defaultReps: 10, notes: 'Per side. Stability + glute med work.' },
+  { id: 'hip-abductor', name: 'Hip Abductor Machine', group: 'glutes', defaultSets: 3, defaultReps: 15, notes: 'Lean forward to target glute med.' },
+  { id: 'sumo-squat', name: 'Goblet Sumo Squat', group: 'glutes', defaultSets: 3, defaultReps: 12, notes: 'Wide stance, chest up.' },
+
+  // QUADS / LEGS
+  { id: 'goblet-squat', name: 'Goblet Squat', group: 'quads', defaultSets: 3, defaultReps: 10, notes: 'Easier on back than barbell.' },
+  { id: 'bb-squat', name: 'Barbell Back Squat', group: 'quads', defaultSets: 3, defaultReps: 8, notes: 'Brace core, neutral spine.', backCaution: true },
+  { id: 'leg-press', name: 'Leg Press', group: 'quads', defaultSets: 3, defaultReps: 12, notes: 'High & wide foot placement targets glutes.' },
+  { id: 'walking-lunge', name: 'Walking Lunge', group: 'quads', defaultSets: 3, defaultReps: 10, notes: 'Per leg. Long step for glute focus.' },
+  { id: 'reverse-lunge', name: 'Reverse Lunge', group: 'quads', defaultSets: 3, defaultReps: 10, notes: 'Per side. Easier on knees.' },
+  { id: 'bulgarian', name: 'Bulgarian Split Squat', group: 'quads', defaultSets: 3, defaultReps: 8, notes: 'Per side. Lean forward for glute focus.' },
+  { id: 'step-up', name: 'Dumbbell Step-Up', group: 'quads', defaultSets: 3, defaultReps: 10, notes: 'Per side. Drive through heel.' },
+  { id: 'leg-curl', name: 'Lying Leg Curl', group: 'hamstrings', defaultSets: 3, defaultReps: 12, notes: 'Squeeze hamstrings at top.' },
+  { id: 'leg-ext', name: 'Leg Extension', group: 'quads', defaultSets: 3, defaultReps: 12, notes: 'Light weight, pause at top.' },
+  { id: 'curtsy-lunge', name: 'Curtsy Lunge', group: 'glutes', defaultSets: 3, defaultReps: 10, notes: 'Per side. Glute med focus.' },
+
+  // CORE / STABILITY
+  { id: 'dead-bug', name: 'Dead Bug', group: 'core', defaultSets: 3, defaultReps: 10, notes: 'Per side. Press low back into floor — back safety gold.' },
+  { id: 'bird-dog', name: 'Bird Dog', group: 'core', defaultSets: 3, defaultReps: 10, notes: 'Per side. Slow, controlled, neutral spine.' },
+  { id: 'pallof-press', name: 'Pallof Press', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Per side. Anti-rotation, spine-friendly.' },
+  { id: 'side-plank', name: 'Side Plank', group: 'core', defaultSets: 3, defaultReps: 30, notes: 'Seconds per side. Build up to 45–60.' },
+  { id: 'plank', name: 'Forearm Plank', group: 'core', defaultSets: 3, defaultReps: 30, notes: 'Seconds. Ribs down, glutes squeezed.' },
+  { id: 'v-up', name: 'V-Up', group: 'core', defaultSets: 3, defaultReps: 10, notes: 'Controlled. Skip if back flares — sub leg lifts.' },
+  { id: 'leg-lift', name: 'Lying Leg Lift', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Lower slowly. Hands under low back if needed.' },
+  { id: 'hanging-knee', name: 'Hanging Knee Raise', group: 'core', defaultSets: 3, defaultReps: 10, notes: 'No swinging. Pull belly button up.' },
+  { id: 'windmill', name: 'Kettlebell Windmill', group: 'core', defaultSets: 3, defaultReps: 8, notes: 'Per side. Light weight. Builds obliques + mobility.' },
+  { id: 'toe-touch', name: 'Standing Toe Touch', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Per side. Tap opposite toe with hand.' },
+  { id: 'woodchopper', name: 'Cable Woodchopper', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Per side. Rotational core power.' },
+  { id: 'side-bend', name: 'DB Side Bend', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Per side. Controlled — targets obliques.' },
+  { id: 'bear-hold', name: 'Bear Hold', group: 'core', defaultSets: 3, defaultReps: 30, notes: 'Seconds. Knees hover an inch off floor.' },
+  { id: 'reverse-crunch', name: 'Reverse Crunch', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Bring knees to chest, lift hips slightly.' },
+  { id: 'hollow-hold', name: 'Hollow Hold', group: 'core', defaultSets: 3, defaultReps: 20, notes: 'Seconds. Low back glued to floor.' },
+  { id: 'cable-crunch', name: 'Cable Kneeling Crunch', group: 'core', defaultSets: 3, defaultReps: 12, notes: 'Crunch with abs, don\'t pull with arms.' },
+
+  // BACK
+  { id: 'lat-pulldown', name: 'Lat Pulldown', group: 'back', defaultSets: 3, defaultReps: 10, notes: 'Pull to upper chest, squeeze lats.' },
+  { id: 'seated-row', name: 'Seated Cable Row', group: 'back', defaultSets: 3, defaultReps: 10, notes: 'Pull elbows back, chest up.' },
+  { id: 'db-row', name: 'Single-Arm DB Row', group: 'back', defaultSets: 3, defaultReps: 10, notes: 'Per side. Neutral spine.' },
+  { id: 'face-pull', name: 'Face Pull', group: 'back', defaultSets: 3, defaultReps: 15, notes: 'Great for posture.' },
+  { id: 'assisted-pullup', name: 'Assisted Pull-Up', group: 'back', defaultSets: 3, defaultReps: 6, notes: 'Build up to unassisted.' },
+  { id: 'inverted-row', name: 'Inverted Row', group: 'back', defaultSets: 3, defaultReps: 8, notes: 'Bodyweight back work.' },
+
+  // CHEST
+  { id: 'db-press', name: 'DB Chest Press', group: 'chest', defaultSets: 3, defaultReps: 10, notes: 'Controlled descent.' },
+  { id: 'incline-db-press', name: 'Incline DB Press', group: 'chest', defaultSets: 3, defaultReps: 10, notes: 'Upper chest focus.' },
+  { id: 'pushup', name: 'Push-Up', group: 'chest', defaultSets: 3, defaultReps: 10, notes: 'Knees or full — both count.' },
+  { id: 'chest-fly', name: 'Cable Chest Fly', group: 'chest', defaultSets: 3, defaultReps: 12, notes: 'Slight elbow bend, squeeze chest.' },
+
+  // SHOULDERS (no overhead initially — flagged)
+  { id: 'lateral-raise', name: 'Lateral Raise', group: 'shoulders', defaultSets: 3, defaultReps: 12, notes: 'Light weight, controlled.' },
+  { id: 'front-raise', name: 'Front Raise', group: 'shoulders', defaultSets: 3, defaultReps: 12, notes: 'Light weight.' },
+  { id: 'rear-delt-fly', name: 'Rear Delt Fly', group: 'shoulders', defaultSets: 3, defaultReps: 12, notes: 'Posture builder.' },
+  { id: 'db-shoulder-press', name: 'DB Shoulder Press', group: 'shoulders', defaultSets: 3, defaultReps: 8, notes: 'Hold off until cleared. Try landmine press first.', overhead: true },
+  { id: 'landmine-press', name: 'Landmine Press', group: 'shoulders', defaultSets: 3, defaultReps: 10, notes: 'Per side. Pressing angle that\'s spine-friendly.' },
+
+  // ARMS
+  { id: 'db-curl', name: 'DB Bicep Curl', group: 'arms', defaultSets: 3, defaultReps: 10, notes: 'No swinging.' },
+  { id: 'hammer-curl', name: 'Hammer Curl', group: 'arms', defaultSets: 3, defaultReps: 10, notes: 'Hits brachialis for shape.' },
+  { id: 'tricep-pushdown', name: 'Tricep Pushdown', group: 'arms', defaultSets: 3, defaultReps: 12, notes: 'Elbows pinned.' },
+  { id: 'overhead-tricep', name: 'Overhead Tricep Extension', group: 'arms', defaultSets: 3, defaultReps: 12, notes: 'Hold off if back flares. Use cable instead initially.', overhead: true },
+  { id: 'cable-curl', name: 'Cable Curl', group: 'arms', defaultSets: 3, defaultReps: 12, notes: 'Constant tension.' },
+
+  // CARDIO
+  { id: 'incline-walk', name: 'Incline Walk', group: 'cardio', defaultSets: 1, defaultReps: 15, notes: 'Minutes. Treadmill incline 8–12, 3.0–3.5 mph.' },
+  { id: 'bike', name: 'Stationary Bike', group: 'cardio', defaultSets: 1, defaultReps: 20, notes: 'Minutes. Steady moderate effort.' },
+  { id: 'elliptical', name: 'Elliptical', group: 'cardio', defaultSets: 1, defaultReps: 20, notes: 'Minutes. Low-impact full body.' },
+  { id: 'stairmaster', name: 'Stairmaster', group: 'cardio', defaultSets: 1, defaultReps: 15, notes: 'Minutes. Glute + cardio combo.' },
+];
+
+// =================================================================
+// TEMPLATES
+// =================================================================
+const TEMPLATES = [
+  // GLUTES / LOWER (4)
+  {
+    id: 'glutes-foundation',
+    name: 'Glute Foundation',
+    category: 'glutes',
+    description: 'Hip thrust focus, beginner-friendly',
+    duration: 45,
+    exercises: ['hip-thrust', 'glute-bridge', 'hip-abductor', 'curtsy-lunge', 'cable-kickback']
+  },
+  {
+    id: 'glutes-power',
+    name: 'Strong Glutes',
+    category: 'glutes',
+    description: 'Heavy compound focus',
+    duration: 50,
+    exercises: ['hip-thrust', 'sumo-deadlift', 'bulgarian', 'cable-kickback', 'hip-abductor']
+  },
+  {
+    id: 'lower-toning',
+    name: 'Lower Body Tone',
+    category: 'glutes',
+    description: 'Higher reps, full lower body',
+    duration: 45,
+    exercises: ['goblet-squat', 'walking-lunge', 'db-rdl', 'leg-curl', 'sumo-squat']
+  },
+  {
+    id: 'legs-quads-glutes',
+    name: 'Legs & Glutes',
+    category: 'glutes',
+    description: 'Quad + glute mix',
+    duration: 50,
+    exercises: ['leg-press', 'reverse-lunge', 'b-stance-rdl', 'leg-ext', 'hip-abductor']
+  },
+
+  // CORE (4)
+  {
+    id: 'core-stability',
+    name: 'Core Stability',
+    category: 'core',
+    description: 'Back-safe foundation work',
+    duration: 30,
+    exercises: ['dead-bug', 'bird-dog', 'pallof-press', 'side-plank', 'bear-hold']
+  },
+  {
+    id: 'core-sculpt',
+    name: 'Core Sculpt',
+    category: 'core',
+    description: 'Obliques + waist work',
+    duration: 35,
+    exercises: ['windmill', 'woodchopper', 'side-bend', 'toe-touch', 'pallof-press']
+  },
+  {
+    id: 'core-strength',
+    name: 'Core Strength',
+    category: 'core',
+    description: 'Stability + strength build',
+    duration: 35,
+    exercises: ['plank', 'hollow-hold', 'leg-lift', 'cable-crunch', 'pallof-press']
+  },
+  {
+    id: 'core-flow',
+    name: 'Core Flow',
+    category: 'core',
+    description: 'GainsbyBrains-style controlled tempo',
+    duration: 30,
+    exercises: ['dead-bug', 'v-up', 'reverse-crunch', 'hollow-hold', 'side-plank']
+  },
+
+  // UPPER (4)
+  {
+    id: 'upper-back-arms',
+    name: 'Back & Arms',
+    category: 'upper',
+    description: 'Pull focus, posture builder',
+    duration: 40,
+    exercises: ['lat-pulldown', 'seated-row', 'db-curl', 'face-pull', 'tricep-pushdown']
+  },
+  {
+    id: 'upper-tone',
+    name: 'Upper Tone',
+    category: 'upper',
+    description: 'Light weight, full upper body',
+    duration: 40,
+    exercises: ['db-press', 'lat-pulldown', 'lateral-raise', 'hammer-curl', 'tricep-pushdown']
+  },
+  {
+    id: 'upper-posture',
+    name: 'Posture & Shoulders',
+    category: 'upper',
+    description: 'Shoulder health, no overhead',
+    duration: 35,
+    exercises: ['face-pull', 'rear-delt-fly', 'landmine-press', 'inverted-row', 'lateral-raise']
+  },
+  {
+    id: 'upper-strong-arms',
+    name: 'Strong Arms',
+    category: 'upper',
+    description: 'Toned arm focus',
+    duration: 35,
+    exercises: ['db-curl', 'hammer-curl', 'tricep-pushdown', 'cable-curl', 'face-pull']
+  },
+
+  // FULL BODY (3)
+  {
+    id: 'full-foundation',
+    name: 'Full Body Foundation',
+    category: 'full',
+    description: 'Balanced beginner-friendly session',
+    duration: 50,
+    exercises: ['goblet-squat', 'db-press', 'seated-row', 'glute-bridge', 'dead-bug']
+  },
+  {
+    id: 'full-strong',
+    name: 'Strong & Lean',
+    category: 'full',
+    description: 'Compound lifts, all areas',
+    duration: 55,
+    exercises: ['hip-thrust', 'db-rdl', 'lat-pulldown', 'db-press', 'pallof-press']
+  },
+  {
+    id: 'full-quick',
+    name: 'Quick Full Body',
+    category: 'full',
+    description: '30 min total — busy day',
+    duration: 30,
+    exercises: ['goblet-squat', 'db-row', 'pushup', 'glute-bridge']
+  },
+
+  // CARDIO / CONDITIONING (3)
+  {
+    id: 'cardio-steady',
+    name: 'Steady State Cardio',
+    category: 'cardio',
+    description: 'Longer fat-burn session',
+    duration: 40,
+    exercises: ['incline-walk']
+  },
+  {
+    id: 'cardio-mixed',
+    name: 'Mixed Cardio',
+    category: 'cardio',
+    description: 'Treadmill + bike',
+    duration: 35,
+    exercises: ['incline-walk', 'bike']
+  },
+  {
+    id: 'cardio-low-impact',
+    name: 'Low Impact Cardio',
+    category: 'cardio',
+    description: 'Easy on joints + back',
+    duration: 35,
+    exercises: ['elliptical', 'bike']
+  },
+
+  // HOME (4)
+  {
+    id: 'home-core',
+    name: 'Home Core',
+    category: 'home',
+    description: 'No equipment, 15 min',
+    duration: 15,
+    exercises: ['dead-bug', 'bird-dog', 'side-plank', 'hollow-hold']
+  },
+  {
+    id: 'home-glutes',
+    name: 'Home Glutes',
+    category: 'home',
+    description: 'Bodyweight glute activation',
+    duration: 20,
+    exercises: ['glute-bridge', 'curtsy-lunge', 'reverse-lunge', 'plank']
+  },
+  {
+    id: 'home-quickie',
+    name: 'Quick Reset',
+    category: 'home',
+    description: '10 min total — anytime',
+    duration: 10,
+    exercises: ['dead-bug', 'glute-bridge', 'plank']
+  },
+  {
+    id: 'home-full',
+    name: 'Home Full Body',
+    category: 'home',
+    description: 'Bodyweight, 25 min',
+    duration: 25,
+    exercises: ['pushup', 'reverse-lunge', 'glute-bridge', 'dead-bug', 'side-plank']
+  },
+];
+
+const CATEGORIES = [
+  { id: 'glutes', name: 'glutes & lower', tag: 'lower body' },
+  { id: 'core', name: 'core', tag: 'core & stability' },
+  { id: 'upper', name: 'upper body', tag: 'upper body' },
+  { id: 'full', name: 'full body', tag: 'full body' },
+  { id: 'cardio', name: 'cardio', tag: 'cardio' },
+  { id: 'home', name: 'at home', tag: 'home' },
+];
+
+const CARDIO_OPTIONS = [
+  { id: 'incline-walk', name: 'Incline Walk', meta: 'treadmill' },
+  { id: 'bike', name: 'Bike', meta: 'low impact' },
+  { id: 'elliptical', name: 'Elliptical', meta: 'low impact' },
+  { id: 'stairmaster', name: 'Stairmaster', meta: 'glute burn' },
+];
+
+const QUOTES = [
+  'strong is the new beautiful.',
+  'every rep is a vote for the woman you\'re becoming.',
+  'consistency over intensity.',
+  'the body achieves what the mind believes.',
+  'progress, not perfection.',
+  'she is clothed with strength.',
+  'small steps, every day.',
+  'her body is her home.',
+];
+
+// =================================================================
+// STATE & PERSISTENCE
+// =================================================================
+const STORAGE_KEY = 'bloom-workout-data';
+let state = {
+  history: [],
+  activeWorkout: null,
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch (e) { console.warn('Could not load state', e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) { console.warn('Could not save state', e); }
+}
+
+function getExercise(id) {
+  return EXERCISES.find(e => e.id === id);
+}
+
+function getLastPerformance(exId) {
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const session = state.history[i];
+    const ex = session.exercises?.find(e => e.id === exId);
+    if (ex && ex.sets?.length) {
+      const bestSet = ex.sets.reduce((a, b) => (parseFloat(b.weight) || 0) > (parseFloat(a.weight) || 0) ? b : a, ex.sets[0]);
+      return { session, ex, bestSet, date: session.date };
+    }
+  }
+  return null;
+}
+
+// =================================================================
+// NAVIGATION
+// =================================================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  window.scrollTo(0, 0);
+  if (name === 'progress') renderProgress();
+  if (name === 'templates') renderTemplatesPage();
+  if (name === 'library') renderLibrary();
+  if (name === 'today') renderToday();
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => showPage(btn.dataset.page));
+});
+
+// =================================================================
+// TODAY PAGE
+// =================================================================
+function renderToday() {
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'good morning' : hour < 17 ? 'good afternoon' : 'good evening';
+  document.getElementById('greeting').textContent = greet;
+  document.getElementById('quote').textContent = QUOTES[new Date().getDate() % QUOTES.length];
+
+  // Last session banner
+  const banner = document.getElementById('lastSessionBanner');
+  const lastSession = state.history[state.history.length - 1];
+  if (lastSession) {
+    const d = new Date(lastSession.date);
+    const now = new Date();
+    const diffDays = Math.floor((now - d) / 86400000);
+    let when = '';
+    if (d.toDateString() === now.toDateString()) when = 'earlier today';
+    else if (diffDays === 1 || (diffDays === 0 && d < now)) when = 'yesterday';
+    else if (diffDays < 7) when = diffDays + ' days ago';
+    else when = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const setsCount = (lastSession.exercises || []).reduce((sum, e) => sum + e.sets.filter(s => s.done).length, 0);
+    banner.innerHTML = `
+      <div class="card" style="background:var(--blush-soft); display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="showPage('progress')">
+        <div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--ink-soft); margin-bottom:4px;">last session · ${when}</div>
+          <div style="font-family:'Fraunces',serif; font-style:italic; font-size:18px;">${lastSession.name}</div>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:2px;">${setsCount} sets${lastSession.cardio ? ' · ' + lastSession.cardio.minutes + ' min cardio' : ''}</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b625c" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    `;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  // Pick a featured rotation: 3 recommended for today
+  const featured = ['glutes-foundation', 'core-stability', 'upper-tone'];
+  const grid = document.getElementById('templateGrid');
+  grid.innerHTML = '';
+
+  featured.forEach((tid, i) => {
+    const t = TEMPLATES.find(x => x.id === tid);
+    if (!t) return;
+    const card = document.createElement('div');
+    const cls = i === 0 ? 'template-card featured' : 'template-card';
+    card.className = cls;
+    const cat = CATEGORIES.find(c => c.id === t.category);
+    card.innerHTML = `
+      <div class="category-tag">${cat?.tag || ''}</div>
+      <h3>${t.name}</h3>
+      <div class="meta">${t.duration} min · ${t.exercises.length} exercises</div>
+    `;
+    card.onclick = () => startWorkout(t.id);
+    grid.appendChild(card);
+  });
+}
+
+// =================================================================
+// TEMPLATES PAGE
+// =================================================================
+let currentCategory = 'all';
+function renderTemplatesPage() {
+  const pillsEl = document.getElementById('categoryPills');
+  pillsEl.innerHTML = '';
+  const allPill = document.createElement('button');
+  allPill.className = 'pill' + (currentCategory === 'all' ? ' active' : '');
+  allPill.textContent = 'all';
+  allPill.onclick = () => { currentCategory = 'all'; renderTemplatesPage(); };
+  pillsEl.appendChild(allPill);
+
+  CATEGORIES.forEach(c => {
+    const pill = document.createElement('button');
+    pill.className = 'pill' + (currentCategory === c.id ? ' active' : '');
+    pill.textContent = c.name;
+    pill.onclick = () => { currentCategory = c.id; renderTemplatesPage(); };
+    pillsEl.appendChild(pill);
+  });
+
+  const list = document.getElementById('templateList');
+  list.innerHTML = '';
+  const filtered = currentCategory === 'all'
+    ? TEMPLATES
+    : TEMPLATES.filter(t => t.category === currentCategory);
+
+  filtered.forEach((t, i) => {
+    const cat = CATEGORIES.find(c => c.id === t.category);
+    const card = document.createElement('div');
+    card.className = 'template-card';
+    if (t.category === 'core' || t.category === 'home') card.className += ' sage';
+    else if (t.category === 'glutes' || t.category === 'cardio') card.className += ' featured';
+    card.innerHTML = `
+      <div class="category-tag">${cat?.tag || ''}</div>
+      <h3>${t.name}</h3>
+      <div class="meta">${t.duration} min · ${t.description}</div>
+    `;
+    card.onclick = () => startWorkout(t.id);
+    list.appendChild(card);
+  });
+}
+
+// =================================================================
+// WORKOUT (ACTIVE SESSION)
+// =================================================================
+function startWorkout(templateId) {
+  const t = TEMPLATES.find(x => x.id === templateId);
+  if (!t) return;
+  state.activeWorkout = {
+    templateId,
+    name: t.name,
+    category: t.category,
+    startTime: Date.now(),
+    exercises: t.exercises.map(exId => {
+      const ex = getExercise(exId);
+      return {
+        id: exId,
+        sets: Array.from({ length: ex.defaultSets }, () => ({ weight: '', reps: ex.defaultReps, done: false })),
+      };
+    }),
+    cardio: null,
+  };
+  saveState();
+  showPage('workout');
+  renderWorkout();
+}
+
+function startCardioOnly() {
+  state.activeWorkout = {
+    templateId: 'cardio-steady',
+    name: 'Cardio Session',
+    category: 'cardio',
+    startTime: Date.now(),
+    exercises: [],
+    cardio: null,
+  };
+  saveState();
+  openCardioModal();
+  showPage('workout');
+  renderWorkout();
+}
+
+function renderWorkout() {
+  const w = state.activeWorkout;
+  if (!w) { showPage('today'); return; }
+  document.getElementById('workoutTitle').textContent = w.name.toLowerCase();
+  const cat = CATEGORIES.find(c => c.id === w.category);
+  document.getElementById('workoutSubtitle').textContent = cat?.tag || '';
+
+  // Safety notes
+  const safety = document.getElementById('safetyNotes');
+  const hasOverhead = w.exercises.some(e => getExercise(e.id)?.overhead);
+  const hasBack = w.exercises.some(e => getExercise(e.id)?.backCaution);
+  safety.innerHTML = '';
+  if (hasOverhead) {
+    safety.innerHTML += `<div class="safety-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><strong>overhead reminder.</strong> consider skipping or subbing if not yet cleared.</div></div>`;
+  }
+  if (hasBack) {
+    safety.innerHTML += `<div class="safety-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><strong>back reminder.</strong> brace your core. light weight, perfect form.</div></div>`;
+  }
+
+  // Exercises
+  const list = document.getElementById('exerciseList');
+  list.innerHTML = '';
+  w.exercises.forEach((wEx, idx) => {
+    const ex = getExercise(wEx.id);
+    if (!ex) return;
+    const last = getLastPerformance(wEx.id);
+    const allDone = wEx.sets.length > 0 && wEx.sets.every(s => s.done);
+    const card = document.createElement('div');
+    card.className = 'exercise-card' + (allDone ? ' done' : '');
+    card.innerHTML = `
+      <div class="exercise-header">
+        <div>
+          <div class="exercise-name">${ex.name}</div>
+          <div class="exercise-meta">${ex.notes}</div>
+        </div>
+        <div class="exercise-actions">
+          <button class="icon-btn" onclick="openDemo('${wEx.id}')" title="how to">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          </button>
+          <button class="icon-btn" onclick="openSwap(${idx})" title="swap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+          <button class="icon-btn" onclick="removeExercise(${idx})" title="remove">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M6 18L18 6"/></svg>
+          </button>
+        </div>
+      </div>
+      ${last ? `<div class="last-time">last: ${last.bestSet.weight ? last.bestSet.weight + ' lb × ' + last.bestSet.reps : last.bestSet.reps + ' reps'}</div>` : ''}
+      <div class="sets-table">
+        <div class="sets-header">set</div>
+        <div class="sets-header">${ex.group === 'cardio' ? 'min' : 'weight'}</div>
+        <div class="sets-header">reps</div>
+        <div class="sets-header"></div>
+        ${wEx.sets.map((s, sIdx) => `
+          <div class="set-num">${sIdx + 1}</div>
+          <input type="number" inputmode="decimal" value="${s.weight}" placeholder="${ex.group === 'cardio' ? '15' : '–'}" onchange="updateSet(${idx},${sIdx},'weight',this.value)">
+          <input type="number" inputmode="numeric" value="${s.reps}" onchange="updateSet(${idx},${sIdx},'reps',this.value)">
+          <button class="set-check ${s.done ? 'checked' : ''}" onclick="toggleSet(${idx},${sIdx})">
+            ${s.done ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+          </button>
+        `).join('')}
+      </div>
+      <div class="set-actions">
+        <button class="remove-set" onclick="removeSet(${idx})" ${wEx.sets.length <= 1 ? 'disabled' : ''}>− remove set</button>
+        <button class="add-set" onclick="addSet(${idx})">+ add set</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  // Cardio section
+  const cardioEl = document.getElementById('workoutCardio');
+  if (w.cardio) {
+    cardioEl.innerHTML = `
+      <div class="exercise-card">
+        <div class="exercise-header">
+          <div>
+            <div class="exercise-name">${w.cardio.name}</div>
+            <div class="exercise-meta">${w.cardio.minutes} min${w.cardio.notes ? ' · ' + w.cardio.notes : ''}</div>
+          </div>
+          <div class="exercise-actions">
+            <button class="icon-btn" onclick="removeCardio()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M6 18L18 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    cardioEl.innerHTML = `<button class="btn btn-sage btn-sm" style="width:100%" onclick="openCardioModal()">+ add cardio</button>`;
+  }
+}
+
+function updateSet(exIdx, setIdx, field, value) {
+  state.activeWorkout.exercises[exIdx].sets[setIdx][field] = value;
+  saveState();
+}
+
+function toggleSet(exIdx, setIdx) {
+  state.activeWorkout.exercises[exIdx].sets[setIdx].done = !state.activeWorkout.exercises[exIdx].sets[setIdx].done;
+  saveState();
+  renderWorkout();
+}
+
+function addSet(exIdx) {
+  const sets = state.activeWorkout.exercises[exIdx].sets;
+  const last = sets[sets.length - 1] || {};
+  sets.push({ weight: last.weight || '', reps: last.reps || 10, done: false });
+  saveState();
+  renderWorkout();
+}
+
+function removeSet(exIdx) {
+  const sets = state.activeWorkout.exercises[exIdx].sets;
+  if (sets.length <= 1) return;
+  sets.pop();
+  saveState();
+  renderWorkout();
+}
+
+function removeExercise(idx) {
+  if (!confirm('Remove this exercise?')) return;
+  state.activeWorkout.exercises.splice(idx, 1);
+  saveState();
+  renderWorkout();
+}
+
+// SWAP
+let swapTargetIdx = null;
+function openSwap(idx) {
+  swapTargetIdx = idx;
+  const current = getExercise(state.activeWorkout.exercises[idx].id);
+  const sameGroup = EXERCISES
+    .filter(e => e.group === current.group && e.id !== current.id)
+    .filter(e => !state.activeWorkout.exercises.some(we => we.id === e.id))
+    .slice(0, 6);
+
+  const opts = document.getElementById('swapOptions');
+  opts.innerHTML = sameGroup.map(e => `
+    <div class="swap-option" onclick="doSwap('${e.id}')">
+      <div>
+        <div class="name">${e.name}</div>
+        <div class="desc">${e.notes}</div>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a89e96" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </div>
+  `).join('');
+  if (!sameGroup.length) opts.innerHTML = '<div class="empty">no swaps available in this group</div>';
+  document.getElementById('swapModal').classList.add('active');
+}
+
+function doSwap(newId) {
+  const ex = getExercise(newId);
+  state.activeWorkout.exercises[swapTargetIdx] = {
+    id: newId,
+    sets: Array.from({ length: ex.defaultSets }, () => ({ weight: '', reps: ex.defaultReps, done: false })),
+  };
+  saveState();
+  closeModal('swapModal');
+  renderWorkout();
+}
+
+// ADD EXERCISE
+function addCustomExercise() {
+  document.getElementById('addExSearch').value = '';
+  renderAddExList('');
+  document.getElementById('addExModal').classList.add('active');
+}
+
+function renderAddExList(query) {
+  const list = document.getElementById('addExList');
+  const q = query.toLowerCase();
+  const present = state.activeWorkout?.exercises.map(e => e.id) || [];
+  const results = EXERCISES
+    .filter(e => !present.includes(e.id))
+    .filter(e => !q || e.name.toLowerCase().includes(q) || e.group.includes(q))
+    .slice(0, 15);
+  list.innerHTML = results.map(e => `
+    <div class="swap-option" onclick="addExerciseToWorkout('${e.id}')">
+      <div>
+        <div class="name">${e.name}</div>
+        <div class="desc">${e.group}</div>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a89e96" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </div>
+  `).join('');
+}
+
+document.getElementById('addExSearch').addEventListener('input', e => renderAddExList(e.target.value));
+
+function addExerciseToWorkout(exId) {
+  const ex = getExercise(exId);
+  state.activeWorkout.exercises.push({
+    id: exId,
+    sets: Array.from({ length: ex.defaultSets }, () => ({ weight: '', reps: ex.defaultReps, done: false })),
+  });
+  saveState();
+  closeModal('addExModal');
+  renderWorkout();
+}
+
+// CARDIO ADD-ON
+let selectedCardio = null;
+function openCardioModal() {
+  selectedCardio = null;
+  document.getElementById('cardioMinutes').value = '15';
+  document.getElementById('cardioNotes').value = '';
+  const opts = document.getElementById('cardioOptions');
+  opts.innerHTML = CARDIO_OPTIONS.map(c => `
+    <button class="cardio-opt" data-cid="${c.id}" onclick="selectCardio('${c.id}')">
+      <div class="name">${c.name}</div>
+      <div class="meta">${c.meta}</div>
+    </button>
+  `).join('');
+  document.getElementById('cardioModal').classList.add('active');
+}
+
+function selectCardio(cid) {
+  selectedCardio = cid;
+  document.querySelectorAll('.cardio-opt').forEach(el => {
+    el.classList.toggle('selected', el.dataset.cid === cid);
+  });
+}
+
+function saveCardio() {
+  if (!selectedCardio) { alert('pick a cardio type first.'); return; }
+  const c = CARDIO_OPTIONS.find(x => x.id === selectedCardio);
+  state.activeWorkout.cardio = {
+    id: selectedCardio,
+    name: c.name,
+    minutes: parseInt(document.getElementById('cardioMinutes').value) || 15,
+    notes: document.getElementById('cardioNotes').value,
+  };
+  saveState();
+  closeModal('cardioModal');
+  renderWorkout();
+}
+
+function removeCardio() {
+  state.activeWorkout.cardio = null;
+  saveState();
+  renderWorkout();
+}
+
+// FINISH / CANCEL
+function finishWorkout() {
+  const w = state.activeWorkout;
+  if (!w) return;
+  const completed = {
+    date: new Date().toISOString(),
+    name: w.name,
+    category: w.category,
+    duration: Math.round((Date.now() - w.startTime) / 60000),
+    exercises: w.exercises.filter(e => e.sets.some(s => s.done || s.weight || s.reps)),
+    cardio: w.cardio,
+  };
+  if (!completed.exercises.length && !completed.cardio) {
+    if (!confirm('No completed sets logged. End anyway?')) return;
+  }
+  state.history.push(completed);
+  state.activeWorkout = null;
+  saveState();
+  showPage('today');
+  setTimeout(() => alert('beautiful work. session saved.'), 100);
+}
+
+function cancelWorkout() {
+  if (!confirm('Cancel this session? Progress will be lost.')) return;
+  state.activeWorkout = null;
+  saveState();
+  showPage('today');
+}
+
+// =================================================================
+// PROGRESS PAGE
+// =================================================================
+let currentRange = 7;
+let volumeChartInstance = null;
+let strengthChartInstance = null;
+
+document.querySelectorAll('.range-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.range-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentRange = tab.dataset.range === 'all' ? 9999 : parseInt(tab.dataset.range);
+    renderProgress();
+  });
+});
+
+function getRangeHistory() {
+  const cutoff = Date.now() - currentRange * 86400000;
+  return state.history.filter(h => new Date(h.date).getTime() > cutoff);
+}
+
+function renderProgress() {
+  const inRange = getRangeHistory();
+  document.getElementById('statSessions').textContent = inRange.length;
+
+  // This week count
+  const startOfWeek = new Date();
+  startOfWeek.setHours(0, 0, 0, 0);
+  startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+  const thisWeek = state.history.filter(h => new Date(h.date) >= startOfWeek).length;
+  document.getElementById('statStreak').textContent = thisWeek;
+
+  renderVolumeChart(inRange);
+  renderProgressionSelector();
+  renderStrengthChart();
+  renderCalendar();
+  renderHistoryList();
+}
+
+function renderVolumeChart(sessions) {
+  const groups = {};
+  sessions.forEach(s => {
+    (s.exercises || []).forEach(e => {
+      const ex = getExercise(e.id);
+      if (!ex) return;
+      const setsDone = e.sets.filter(st => st.done).length;
+      groups[ex.group] = (groups[ex.group] || 0) + setsDone;
+    });
+  });
+
+  const labels = Object.keys(groups);
+  const data = Object.values(groups);
+
+  if (volumeChartInstance) volumeChartInstance.destroy();
+  if (!labels.length) {
+    const canvas = document.getElementById('volumeChart');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'italic 14px Fraunces, serif';
+    ctx.fillStyle = '#a89e96';
+    ctx.textAlign = 'center';
+    ctx.fillText('log a session to see your breakdown', canvas.width / 2, 100);
+    return;
+  }
+
+  const palette = ['#d4a59c', '#a8b8a3', '#e8c7c0', '#c5d1bf', '#7a8a75', '#f4dcd5', '#ede5dc', '#3d3733'];
+  volumeChartInstance = new Chart(document.getElementById('volumeChart'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        backgroundColor: labels.map((_, i) => palette[i % palette.length]),
+        borderWidth: 0,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'Inter', size: 11 }, color: '#6b625c', padding: 12, usePointStyle: true },
+        },
+      },
+      cutout: '60%',
+    },
+  });
+}
+
+function renderProgressionSelector() {
+  const sel = document.getElementById('progressionExercise');
+  const exIds = new Set();
+  state.history.forEach(s => (s.exercises || []).forEach(e => exIds.add(e.id)));
+  const options = [...exIds].map(id => getExercise(id)).filter(Boolean);
+  const currentVal = sel.value;
+  sel.innerHTML = options.length
+    ? options.map(o => `<option value="${o.id}">${o.name}</option>`).join('')
+    : '<option>log workouts to track progression</option>';
+  if (currentVal && options.find(o => o.id === currentVal)) sel.value = currentVal;
+  sel.onchange = renderStrengthChart;
+}
+
+function renderStrengthChart() {
+  const exId = document.getElementById('progressionExercise').value;
+  if (strengthChartInstance) strengthChartInstance.destroy();
+
+  if (!exId || exId.startsWith('log workouts')) {
+    const canvas = document.getElementById('strengthChart');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'italic 14px Fraunces, serif';
+    ctx.fillStyle = '#a89e96';
+    ctx.textAlign = 'center';
+    ctx.fillText('not enough data yet', canvas.width / 2, 100);
+    return;
+  }
+
+  const points = [];
+  state.history.forEach(s => {
+    const ex = (s.exercises || []).find(e => e.id === exId);
+    if (!ex) return;
+    const sets = ex.sets.filter(st => st.done && (st.weight || st.reps));
+    if (!sets.length) return;
+    const best = sets.reduce((a, b) => (parseFloat(b.weight) || 0) > (parseFloat(a.weight) || 0) ? b : a);
+    points.push({ x: new Date(s.date), y: parseFloat(best.weight) || parseFloat(best.reps) || 0 });
+  });
+
+  if (!points.length) return;
+
+  strengthChartInstance = new Chart(document.getElementById('strengthChart'), {
+    type: 'line',
+    data: {
+      labels: points.map(p => p.x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+      datasets: [{
+        data: points.map(p => p.y),
+        borderColor: '#d4a59c',
+        backgroundColor: 'rgba(212, 165, 156, 0.12)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointBackgroundColor: '#d4a59c',
+        pointBorderColor: '#fdfbf9',
+        pointBorderWidth: 2,
+        borderWidth: 2.5,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, grid: { color: 'rgba(168, 158, 150, 0.12)' }, ticks: { font: { family: 'Inter', size: 10 }, color: '#a89e96' } },
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, color: '#a89e96' } },
+      },
+    },
+  });
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const todayKey = today.toDateString();
+
+  // Find Monday of 4 weeks ago
+  const start = new Date(today);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 21); // 4 weeks back from this Monday
+
+  const trainingDays = new Set(
+    state.history.map(h => {
+      const d = new Date(h.date); d.setHours(0, 0, 0, 0);
+      return d.toDateString();
+    })
+  );
+
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    const cell = document.createElement('div');
+    cell.className = 'cal-day';
+    cell.textContent = d.getDate();
+    if (trainingDays.has(d.toDateString())) cell.classList.add('active');
+    if (d.toDateString() === todayKey) cell.classList.add('today');
+    grid.appendChild(cell);
+  }
+}
+
+function renderHistoryList() {
+  const list = document.getElementById('historyList');
+  const recent = [...state.history].reverse().slice(0, 20);
+  if (!recent.length) {
+    list.innerHTML = '<div class="empty">your sessions will appear here</div>';
+    return;
+  }
+  list.innerHTML = recent.map((h, i) => {
+    const d = new Date(h.date);
+    const dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const setsCount = (h.exercises || []).reduce((sum, e) => sum + e.sets.filter(s => s.done).length, 0);
+    return `
+      <div class="history-item" onclick="openHistory(${state.history.length - 1 - i})">
+        <div class="date">${dateStr}</div>
+        <div class="title">${h.name}</div>
+        <div class="stats">${h.duration} min · ${setsCount} sets${h.cardio ? ' · ' + h.cardio.minutes + ' min cardio' : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+let editingHistoryIdx = null;
+let historyEditMode = false;
+
+function openHistory(idx) {
+  editingHistoryIdx = idx;
+  historyEditMode = false;
+  renderHistoryDetail();
+  document.getElementById('historyModal').classList.add('active');
+}
+
+function renderHistoryDetail() {
+  const idx = editingHistoryIdx;
+  const h = state.history[idx];
+  if (!h) return;
+  document.getElementById('histTitle').textContent = h.name.toLowerCase();
+  const body = document.getElementById('histBody');
+  const editLabel = historyEditMode ? 'done editing' : 'edit';
+
+  body.innerHTML = `
+    <div style="text-align:center; color:#a89e96; font-size:12px; margin-bottom:14px;">
+      ${new Date(h.date).toLocaleString()} · ${h.duration} min
+    </div>
+    <div style="display:flex; gap:8px; margin-bottom:14px;">
+      <button class="btn btn-ghost btn-sm" style="flex:1; width:auto;" onclick="toggleHistoryEdit()">${editLabel}</button>
+      <button class="btn btn-soft btn-sm" style="flex:1; width:auto;" onclick="deleteHistory()">delete session</button>
+    </div>
+    ${(h.exercises || []).map((e, exIdx) => {
+      const ex = getExercise(e.id);
+      const allSets = e.sets || [];
+      return `
+        <div class="exercise-card" style="margin-bottom:8px;">
+          <div class="exercise-name">${ex?.name || e.id}</div>
+          ${historyEditMode ? `
+            <div class="sets-table" style="margin-top:12px;">
+              <div class="sets-header">set</div>
+              <div class="sets-header">weight</div>
+              <div class="sets-header">reps</div>
+              <div class="sets-header"></div>
+              ${allSets.map((s, sIdx) => `
+                <div class="set-num">${sIdx + 1}</div>
+                <input type="number" inputmode="decimal" value="${s.weight || ''}" placeholder="–" onchange="editHistSet(${exIdx},${sIdx},'weight',this.value)">
+                <input type="number" inputmode="numeric" value="${s.reps || ''}" onchange="editHistSet(${exIdx},${sIdx},'reps',this.value)">
+                <button class="set-check ${s.done ? 'checked' : ''}" onclick="editHistToggle(${exIdx},${sIdx})">
+                  ${s.done ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </button>
+              `).join('')}
+            </div>
+          ` : `
+            <div style="margin-top:8px; font-size:13px; color:#6b625c;">
+              ${allSets.filter(s => s.done).map((s, i) => `set ${i + 1}: ${s.weight ? s.weight + ' lb × ' : ''}${s.reps} reps`).join(' · ') || '<em style="color:#a89e96">no sets logged</em>'}
+            </div>
+          `}
+        </div>
+      `;
+    }).join('')}
+    ${h.cardio ? `
+      <div class="exercise-card" style="background:#c5d1bf;">
+        <div class="exercise-name">${h.cardio.name}</div>
+        ${historyEditMode ? `
+          <div class="input-group" style="margin-top:10px; margin-bottom:0;">
+            <label>minutes</label>
+            <input type="number" value="${h.cardio.minutes}" onchange="editHistCardio('minutes', this.value)">
+          </div>
+        ` : `
+          <div style="margin-top:4px; font-size:13px; color:#3d3733;">${h.cardio.minutes} min${h.cardio.notes ? ' · ' + h.cardio.notes : ''}</div>
+        `}
+      </div>
+    ` : ''}
+  `;
+}
+
+function toggleHistoryEdit() {
+  historyEditMode = !historyEditMode;
+  renderHistoryDetail();
+}
+
+function editHistSet(exIdx, setIdx, field, value) {
+  state.history[editingHistoryIdx].exercises[exIdx].sets[setIdx][field] = value;
+  saveState();
+}
+
+function editHistToggle(exIdx, setIdx) {
+  const set = state.history[editingHistoryIdx].exercises[exIdx].sets[setIdx];
+  set.done = !set.done;
+  saveState();
+  renderHistoryDetail();
+}
+
+function editHistCardio(field, value) {
+  state.history[editingHistoryIdx].cardio[field] = parseInt(value) || value;
+  saveState();
+}
+
+function deleteHistory() {
+  if (!confirm('Delete this session permanently? This cannot be undone.')) return;
+  state.history.splice(editingHistoryIdx, 1);
+  saveState();
+  closeModal('historyModal');
+  renderProgress();
+}
+
+// =================================================================
+// LIBRARY PAGE
+// =================================================================
+let libraryFilter = 'all';
+const LIB_GROUPS = ['all', 'glutes', 'hamstrings', 'quads', 'core', 'back', 'chest', 'shoulders', 'arms', 'cardio'];
+
+function renderLibrary() {
+  const pillsEl = document.getElementById('libraryPills');
+  pillsEl.innerHTML = LIB_GROUPS.map(g => `
+    <button class="pill ${libraryFilter === g ? 'active' : ''}" onclick="setLibraryFilter('${g}')">${g}</button>
+  `).join('');
+
+  const q = document.getElementById('librarySearch').value.toLowerCase();
+  const list = document.getElementById('libraryList');
+  const filtered = EXERCISES.filter(e => {
+    if (libraryFilter !== 'all' && e.group !== libraryFilter) return false;
+    if (q && !e.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  list.innerHTML = filtered.length ? filtered.map(e => {
+    const hasDemo = !!DEMOS[e.id];
+    return `
+      <div class="lib-item ${hasDemo ? 'clickable' : ''}" ${hasDemo ? `onclick="openDemo('${e.id}')"` : ''}>
+        <div class="name">${e.name}</div>
+        <div class="exercise-meta">${e.notes}</div>
+        <div class="tags">
+          <span class="lib-tag">${e.group}</span>
+          ${e.overhead ? '<span class="lib-tag warn">overhead</span>' : ''}
+          ${e.backCaution ? '<span class="lib-tag warn">back caution</span>' : ''}
+        </div>
+        ${hasDemo ? `<div class="demo-hint"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg> tap for demo</div>` : ''}
+      </div>
+    `;
+  }).join('') : '<div class="empty">no exercises match</div>';
+}
+
+function openDemo(exId) {
+  const ex = getExercise(exId);
+  const demo = DEMOS[exId];
+  if (!ex || !demo) return;
+  document.getElementById('demoTitle').textContent = ex.name.toLowerCase();
+  document.getElementById('demoMeta').innerHTML = `
+    <span class="lib-tag">${ex.group}</span>
+    ${ex.overhead ? ' <span class="lib-tag warn">overhead</span>' : ''}
+    ${ex.backCaution ? ' <span class="lib-tag warn">back caution</span>' : ''}
+  `;
+  const stepsEl = document.getElementById('demoSteps');
+  stepsEl.innerHTML = demo.steps.map(s => `<li>${s}</li>`).join('');
+  const cuesEl = document.getElementById('demoFormCues');
+  cuesEl.innerHTML = demo.cue ? `
+    <div class="form-cues">
+      <div class="label">key cue</div>
+      <div class="cue">${demo.cue}</div>
+    </div>
+  ` : '';
+  document.getElementById('demoModal').classList.add('active');
+}
+
+function setLibraryFilter(g) {
+  libraryFilter = g;
+  renderLibrary();
+  // Scroll the active pill into view so user can see what's selected
+  setTimeout(() => {
+    const active = document.querySelector('#libraryPills .pill.active');
+    if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, 50);
+}
+
+document.getElementById('librarySearch').addEventListener('input', renderLibrary);
+
+// =================================================================
+// MODAL
+// =================================================================
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+// =================================================================
+// INIT
+// =================================================================
+loadState();
+renderToday();
+
+// If a workout is in progress, offer to resume
+if (state.activeWorkout) {
+  setTimeout(() => {
+    if (confirm('You have a session in progress. Resume?')) {
+      showPage('workout');
+      renderWorkout();
+    } else {
+      state.activeWorkout = null;
+      saveState();
+    }
+  }, 500);
+}
+</script>
+</body>
+</html>
